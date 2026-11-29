@@ -1,0 +1,36 @@
+name: Genera imatges agenda Instagram
+
+on:
+  workflow_dispatch:
+    inputs:
+      periode:
+        description: "Mes (2026-12) o rang (2026-12-07..2026-12-13). Buit = mes vinent"
+        required: false
+        default: ""
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instal·la el navegador per fer les captures
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Genera les imatges
+        env:
+          PERIODE: ${{ inputs.periode }}
+        run: python instagram/generate.py "$PERIODE"
+
+      - name: Puja el resultat (el trobaràs al final de l'execució)
+        uses: actions/upload-artifact@v4
+        with:
+          name: agenda-instagram
+          path: instagram/sortida/
+          retention-days: 14
