@@ -7,6 +7,17 @@ on:
         description: "Mes (2026-12) o rang (2026-12-07..2026-12-13). Buit = mes vinent"
         required: false
         default: ""
+      accio:
+        description: "llista = només et mostra els concerts numerats · imatges = genera les imatges"
+        type: choice
+        options:
+          - llista
+          - imatges
+        default: llista
+      seleccio:
+        description: "(només per a imatges) números dels destacats: 1,3,5-8 · o !2,4 = tots menys aquests · buit = tots"
+        required: false
+        default: ""
 
 jobs:
   genera:
@@ -19,16 +30,22 @@ jobs:
           python-version: "3.12"
 
       - name: Instal·la el navegador per fer les captures
+        if: inputs.accio == 'imatges'
         run: |
           pip install playwright
           playwright install --with-deps chromium
 
-      - name: Genera les imatges
+      - name: Executa
         env:
           PERIODE: ${{ inputs.periode }}
-        run: python instagram/generate.py "$PERIODE"
+          ACCIO: ${{ inputs.accio }}
+          SELECCIO: ${{ inputs.seleccio }}
+        run: |
+          ARGS=("$PERIODE")
+          if [ "$ACCIO" = "llista" ]; then ARGS+=(--llista); else ARGS+=(--seleccio "$SELECCIO"); fi
+          python instagram/generate.py "${ARGS[@]}"
 
-      - name: Puja el resultat (el trobaràs al final de l'execució)
+      - name: Puja el resultat (apartat Artifacts, al final de l'execució)
         uses: actions/upload-artifact@v4
         with:
           name: agenda-instagram
